@@ -1,36 +1,70 @@
-
 package com.example.rumattire
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.ExitToApp
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.text.style.TextOverflow
 
 private val EmployeeMoreBackground = Color(0xFFF7F2E9)
 private val EmployeeMoreBrown = Color(0xFF3B2A22)
-private val EmployeeMoreMuted = Color(0xFF8B7B70)
+private val EmployeeMoreMuted = Color(0xFF77665A)
 private val EmployeeMoreGold = Color(0xFFC9A96E)
 private val EmployeeMoreBorder = Color(0xFFE6DACA)
-private val EmployeeMoreSurface = Color(0xFFFBF8F2)
+private val EmployeeMorePaper = Color(0xFFFBF8F2)
+private val EmployeeMoreTrack = Color(0xFFEADFCF)
 private val EmployeeMoreRed = Color(0xFFD64B5E)
 
 @Composable
@@ -43,28 +77,57 @@ fun EmployeeMoreScreen(
     onLogout: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(EmployeeMoreBackground)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                )
+            )
     ) {
-
         // CONTENT
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 4.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)
         ) {
+            // HEADER (selaras dengan Dashboard)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(start = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Rum Attire · Employee",
+                    modifier = Modifier.weight(1f),
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = EmployeeMoreBrown
+                )
 
-            Spacer(Modifier.height(25.dp))
+                IconButton(onClick = onOpenNotifications) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_notifikasi),
+                        contentDescription = "Notifikasi",
+                        tint = EmployeeMoreBrown,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
 
             Text(
                 text = "Lainnya",
                 fontSize = 26.sp,
+                lineHeight = 32.sp,
                 fontFamily = FontFamily.Serif,
                 color = EmployeeMoreBrown
             )
@@ -74,57 +137,45 @@ fun EmployeeMoreScreen(
             Text(
                 text = "$name · Employee",
                 fontSize = 12.sp,
-                color = EmployeeMoreMuted
+                lineHeight = 16.sp,
+                color = EmployeeMoreMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
 
             // PROFILE CARD
             Surface(
                 onClick = onOpenProfile,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 112.dp),
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = Color.Transparent
             ) {
-
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .background(
                             Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xFF5C4336),
-                                    Color(0xFF3A2820)
-                                )
+                                colors = listOf(Color(0xFF5C4336), Color(0xFF3A2820))
                             ),
                             RoundedCornerShape(18.dp)
                         )
-                        .padding(18.dp)
+                        .padding(16.dp)
                 ) {
-
                     Row(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-
                         Box(
                             modifier = Modifier
-                                .size(54.dp)
-                                .background(
-                                    EmployeeMoreGold,
-                                    CircleShape
-                                ),
+                                .size(52.dp)
+                                .background(EmployeeMoreGold, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-
                             Text(
-                                text = name
-                                    .trim()
-                                    .firstOrNull()
-                                    ?.uppercase() ?: "E",
-                                fontSize = 23.sp,
+                                text = name.trim().firstOrNull()?.uppercase() ?: "E",
+                                fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = EmployeeMoreBrown
                             )
@@ -132,10 +183,7 @@ fun EmployeeMoreScreen(
 
                         Spacer(Modifier.width(14.dp))
 
-                        Column(
-                            modifier = Modifier.weight(1f)
-                        ) {
-
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = name,
                                 fontSize = 17.sp,
@@ -146,7 +194,7 @@ fun EmployeeMoreScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
 
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(3.dp))
 
                             Text(
                                 text = email,
@@ -161,7 +209,8 @@ fun EmployeeMoreScreen(
 
                             Text(
                                 text = "EMPLOYEE",
-                                fontSize = 9.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = EmployeeMoreGold
                             )
@@ -176,38 +225,31 @@ fun EmployeeMoreScreen(
                 }
             }
 
-            Spacer(Modifier.height(25.dp))
+            Spacer(Modifier.height(20.dp))
 
             Text(
                 text = "Pengaturan",
                 fontSize = 14.sp,
+                lineHeight = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = EmployeeMoreBrown
             )
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
 
             // SETTINGS CARD
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = Color.White,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    EmployeeMoreBorder
-                )
+                border = BorderStroke(1.dp, EmployeeMoreBorder)
             ) {
-
                 Column {
-
                     EmployeeMoreRow(
                         title = "Profil",
                         subtitle = "Nama, email, dan kata sandi",
                         icon = {
-                            Icon(
-                                Icons.Outlined.PersonOutline,
-                                contentDescription = null
-                            )
+                            Icon(Icons.Outlined.PersonOutline, contentDescription = null)
                         },
                         tint = Color(0xFF1E9E8F),
                         background = Color(0xFFDFF3EF),
@@ -224,7 +266,7 @@ fun EmployeeMoreScreen(
                         subtitle = "Riwayat dan pengingat",
                         icon = {
                             Icon(
-                                Icons.Outlined.NotificationsNone,
+                                painter = painterResource(R.drawable.ic_notifikasi),
                                 contentDescription = null
                             )
                         },
@@ -242,10 +284,7 @@ fun EmployeeMoreScreen(
                         title = "Tentang Aplikasi",
                         subtitle = "Rum Attire Wedding · Versi 1.0.0",
                         icon = {
-                            Icon(
-                                Icons.Outlined.Info,
-                                contentDescription = null
-                            )
+                            Icon(Icons.Outlined.Info, contentDescription = null)
                         },
                         tint = Color(0xFF7B61D9),
                         background = Color(0xFFECE7FB),
@@ -254,25 +293,22 @@ fun EmployeeMoreScreen(
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
 
             // LOGOUT CARD
             Surface(
                 onClick = onLogout,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 72.dp),
                 shape = RoundedCornerShape(18.dp),
                 color = Color.White,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    Color(0xFFF2C9CF)
-                )
+                border = BorderStroke(1.dp, Color(0xFFF2C9CF))
             ) {
-
                 Row(
-                    modifier = Modifier.padding(15.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-
                     Box(
                         modifier = Modifier
                             .size(42.dp)
@@ -280,7 +316,6 @@ fun EmployeeMoreScreen(
                             .background(Color(0xFFFBE4E7)),
                         contentAlignment = Alignment.Center
                     ) {
-
                         Icon(
                             Icons.Outlined.ExitToApp,
                             contentDescription = null,
@@ -290,23 +325,22 @@ fun EmployeeMoreScreen(
 
                     Spacer(Modifier.width(12.dp))
 
-                    Column {
-
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Keluar",
                             fontSize = 14.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = EmployeeMoreRed
                         )
-
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             text = "Akhiri sesi di perangkat ini",
                             fontSize = 11.sp,
+                            lineHeight = 15.sp,
                             color = EmployeeMoreMuted
                         )
                     }
-
-                    Spacer(Modifier.weight(1f))
 
                     Icon(
                         Icons.Outlined.ChevronRight,
@@ -321,81 +355,119 @@ fun EmployeeMoreScreen(
             Text(
                 text = "R / A",
                 modifier = Modifier.fillMaxWidth(),
-                fontSize = 19.sp,
+                fontSize = 18.sp,
                 fontFamily = FontFamily.Serif,
                 color = EmployeeMoreGold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
+
+            Spacer(Modifier.height(2.dp))
 
             Text(
                 text = "Rum Attire · Employee Workspace · v1.0.0",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 20.dp),
+                modifier = Modifier.fillMaxWidth(),
                 fontSize = 10.sp,
+                lineHeight = 14.sp,
                 color = EmployeeMoreMuted,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
         }
 
-        // BOTTOM NAVIGATION
-        NavigationBar(
-            containerColor = EmployeeMoreSurface,
-            tonalElevation = 0.dp
-        ) {
+        // BOTTOM NAVIGATION (identik dengan Dashboard)
+        EmployeeMoreBottomNavigation(
+            selectedLabel = "Lainnya",
+            onNavigate = onNavigate
+        )
+    }
+}
 
-            val labels = listOf(
-                "Tugas",
-                "Pesanan",
-                "Scan",
-                "Notifikasi",
-                "Lainnya"
-            )
+// ============================================================
+// BOTTOM NAVIGATION - disamakan dengan EmployeeDashboardScreen
+// ============================================================
 
-            val icons = listOf(
-                Icons.Outlined.CheckBox,
-                Icons.Outlined.Assignment,
-                Icons.Outlined.QrCodeScanner,
-                Icons.Outlined.NotificationsNone,
-                Icons.Outlined.Menu
-            )
+@Composable
+private fun EmployeeMoreBottomNavigation(
+    selectedLabel: String,
+    onNavigate: (String) -> Unit
+) {
+    val tabs: List<Pair<String, Painter>> = listOf(
+        "Tugas" to rememberVectorPainter(Icons.Outlined.CheckBox),
+        "Pesanan" to painterResource(R.drawable.ic_pesanan),
+        "Scan" to rememberVectorPainter(Icons.Outlined.QrCodeScanner),
+        "Notifikasi" to painterResource(R.drawable.ic_notifikasi),
+        "Lainnya" to painterResource(R.drawable.ic_menu)
+    )
 
-            labels.forEachIndexed { index, label ->
-
-                NavigationBarItem(
-                    selected = label == "Lainnya",
-
-                    onClick = {
-                        onNavigate(label)
-                    },
-
-                    icon = {
-                        Icon(
-                            imageVector = icons[index],
-                            contentDescription = label
-                        )
-                    },
-
-                    label = {
-                        Text(
-                            text = label,
-                            fontSize = 10.sp
-                        )
-                    },
-
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = EmployeeMoreBrown,
-                        selectedTextColor = EmployeeMoreBrown,
-                        indicatorColor = Color(0xFFEADFCF),
-                        unselectedIconColor = EmployeeMoreMuted,
-                        unselectedTextColor = EmployeeMoreMuted
-                    )
+    Surface(color = EmployeeMorePaper) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
                 )
+        ) {
+            HorizontalDivider(color = EmployeeMoreBorder)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEach { (label, icon) ->
+                    val selected = label == selectedLabel
+                    val tint = if (selected) EmployeeMoreBrown else EmployeeMoreMuted
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 64.dp)
+                            .selectable(
+                                selected = selected,
+                                role = Role.Tab,
+                                onClick = { onNavigate(label) }
+                            )
+                            .padding(horizontal = 3.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = 64.dp)
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .background(
+                                    if (selected) EmployeeMoreTrack else Color.Transparent,
+                                    RoundedCornerShape(14.dp)
+                                )
+                                .padding(horizontal = 2.dp, vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                painter = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
+                                tint = tint
+                            )
+                            Text(
+                                text = label,
+                                color = tint,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 10.sp,
+                                    lineHeight = 14.sp,
+                                    letterSpacing = 0.sp,
+                                    fontWeight = if (selected) FontWeight.Bold
+                                    else FontWeight.Normal
+                                ),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
-
 
 // ============================================================
 // EMPLOYEE MORE MENU ROW
@@ -410,20 +482,18 @@ private fun EmployeeMoreRow(
     background: Color,
     onClick: () -> Unit
 ) {
-
     Surface(
         onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
         color = Color.Transparent
     ) {
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 76.dp)
-                .padding(horizontal = 14.dp, vertical = 9.dp),
+                .heightIn(min = 72.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
             Box(
                 modifier = Modifier
                     .size(42.dp)
@@ -431,32 +501,28 @@ private fun EmployeeMoreRow(
                     .background(background),
                 contentAlignment = Alignment.Center
             ) {
-
-                CompositionLocalProvider(
-                    LocalContentColor provides tint
-                ) {
+                CompositionLocalProvider(LocalContentColor provides tint) {
                     icon()
                 }
             }
 
             Spacer(Modifier.width(12.dp))
 
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = EmployeeMoreBrown
                 )
 
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(2.dp))
 
                 Text(
                     text = subtitle,
                     fontSize = 11.sp,
+                    lineHeight = 15.sp,
                     color = EmployeeMoreMuted
                 )
             }

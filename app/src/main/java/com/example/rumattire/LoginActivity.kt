@@ -2,7 +2,6 @@ package com.example.rumattire
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -52,9 +50,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.FilterChip
 
-// ---------- Palet warna (dari XML) ----------
+// Palet warna Rum Attire.
 private val Cream = Color(0xFFFCF9F3)
 private val Gold = Color(0xFFC4A46A)
 private val Brown = Color(0xFF3E2B23)
@@ -71,36 +68,32 @@ private val AtelierColors = lightColorScheme(
     onBackground = Brown,
     surface = Color.White,
     onSurface = Brown,
-    outline = HintColor,
+    outline = HintColor
 )
 
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
-    onLoginClick: (
-        email: String,
-        password: String,
-        rememberMe: Boolean,
-        role: AppRole
-    ) -> Unit,
+    onLoginClick: (email: String, password: String, rememberMe: Boolean) -> Unit,
     onForgotPasswordClick: () -> Unit = {},
     onRegisterClick: () -> Unit = {},
-    onNameChange: (String) -> Unit = {},
     initialEmail: String = "",
-    initialName: String = "",
-    submitting: Boolean = false,
+    submitting: Boolean = false
 ) {
     MaterialTheme(colorScheme = AtelierColors) {
-        var email by rememberSaveable(initialEmail) { mutableStateOf(initialEmail) }
-        var displayName by rememberSaveable { mutableStateOf(initialName) }
-        var password by androidx.compose.runtime.remember { mutableStateOf("") }
-        var showPassword by rememberSaveable { mutableStateOf(false) }
-        var rememberMe by rememberSaveable { mutableStateOf(true) }
-        var selectedRoleName by rememberSaveable {
-            mutableStateOf(AppRole.OWNER.name)
+        var email by rememberSaveable(initialEmail) {
+            mutableStateOf(initialEmail)
+        }
+        var password by rememberSaveable {
+            mutableStateOf("")
+        }
+        var showPassword by rememberSaveable {
+            mutableStateOf(false)
+        }
+        var rememberMe by rememberSaveable {
+            mutableStateOf(true)
         }
 
-        val selectedRole = AppRole.fromStored(selectedRoleName)
         val focusManager = LocalFocusManager.current
 
         Box(
@@ -108,7 +101,7 @@ fun LoginScreen(
                 .fillMaxSize()
                 .background(Cream)
         ) {
-            // Latar atas + lapisan cokelat
+            // Latar atas dengan lapisan gelap.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -134,7 +127,7 @@ fun LoginScreen(
                     .padding(horizontal = 24.dp)
                     .padding(top = 32.dp, bottom = 24.dp)
             ) {
-                // Nama merek
+                // Identitas merek.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "R / A",
@@ -161,11 +154,7 @@ fun LoginScreen(
                 Spacer(Modifier.height(28.dp))
 
                 Text(
-                    text = if (selectedRole == AppRole.OWNER) {
-                        "RUANG PEMILIK"
-                    } else {
-                        "RUANG KARYAWAN"
-                    },
+                    text = "AKSES SISTEM RUM ATTIRE",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.10.em,
@@ -186,18 +175,13 @@ fun LoginScreen(
                 Spacer(Modifier.height(12.dp))
 
                 Text(
-                    text = if (selectedRole == AppRole.OWNER) {
-                        "Kelola atelier, dengan setiap detail terjaga."
-                    } else {
-                        "Siapkan pesanan, dengan setiap detail terjaga."
-                    },
+                    text = "Kelola atelier dengan setiap detail terjaga.",
                     fontSize = 14.sp,
                     color = Cream
                 )
 
                 Spacer(Modifier.height(38.dp))
 
-                // Panel putih
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -212,70 +196,8 @@ fun LoginScreen(
                             color = Brown
                         )
 
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(20.dp))
 
-
-                        Text(
-                            text = "Pilih jenis akses",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Brown
-                        )
-
-                        Spacer(Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-
-                            FilterChip(
-                                selected = selectedRole == AppRole.OWNER,
-                                onClick = {
-                                    selectedRoleName = AppRole.OWNER.name
-                                },
-                                label = {
-                                    Text(
-                                        "Owner",
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            FilterChip(
-                                selected = selectedRole == AppRole.EMPLOYEE,
-                                onClick = {
-                                    selectedRoleName = AppRole.EMPLOYEE.name
-                                },
-                                label = {
-                                    Text(
-                                        "Employee",
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Spacer(Modifier.height(16.dp))
-
-
-                        OutlinedTextField(
-                            value = displayName,
-                            onValueChange = {
-                                displayName = it
-                                onNameChange(it)
-                            },
-                            label = { Text("Nama pengguna") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = fieldColors()
-                        )
-                        Spacer(Modifier.height(16.dp))
-
-                        // Email
                         Text(
                             text = "Email",
                             fontSize = 14.sp,
@@ -283,18 +205,23 @@ fun LoginScreen(
                             color = Brown
                         )
                         Spacer(Modifier.height(10.dp))
+
                         OutlinedTextField(
                             value = email,
                             onValueChange = { email = it },
                             modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text("Masukkan Email", color = HintColor) },
+                            placeholder = {
+                                Text("Masukkan email", color = HintColor)
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Email,
                                 imeAction = ImeAction.Next
                             ),
                             keyboardActions = KeyboardActions(
-                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                                onNext = {
+                                    focusManager.moveFocus(FocusDirection.Down)
+                                }
                             ),
                             shape = RoundedCornerShape(12.dp),
                             colors = fieldColors()
@@ -302,7 +229,6 @@ fun LoginScreen(
 
                         Spacer(Modifier.height(16.dp))
 
-                        // Kata sandi
                         Text(
                             text = "Kata sandi",
                             fontSize = 14.sp,
@@ -310,11 +236,14 @@ fun LoginScreen(
                             color = Brown
                         )
                         Spacer(Modifier.height(10.dp))
+
                         OutlinedTextField(
                             value = password,
                             onValueChange = { password = it },
                             modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text("Masukkan kata sandi", color = HintColor) },
+                            placeholder = {
+                                Text("Masukkan kata sandi", color = HintColor)
+                            },
                             singleLine = true,
                             visualTransformation = if (showPassword) {
                                 VisualTransformation.None
@@ -326,7 +255,12 @@ fun LoginScreen(
                                 imeAction = ImeAction.Done
                             ),
                             keyboardActions = KeyboardActions(
-                                onDone = { focusManager.clearFocus() }
+                                onDone = {
+                                    focusManager.clearFocus()
+                                    if (email.isNotBlank() && password.isNotBlank() && !submitting) {
+                                        onLoginClick(email.trim(), password, rememberMe)
+                                    }
+                                }
                             ),
                             shape = RoundedCornerShape(12.dp),
                             colors = fieldColors()
@@ -347,7 +281,6 @@ fun LoginScreen(
                             )
                         }
 
-                        // Ingat saya + Lupa kata sandi
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -359,7 +292,9 @@ fun LoginScreen(
                                 Checkbox(
                                     checked = rememberMe,
                                     onCheckedChange = { rememberMe = it },
-                                    colors = CheckboxDefaults.colors(checkedColor = Brown)
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = Brown
+                                    )
                                 )
                                 Text(
                                     text = "Ingat saya",
@@ -367,7 +302,10 @@ fun LoginScreen(
                                     color = BrownMuted
                                 )
                             }
-                            TextButton(onClick = onForgotPasswordClick) {
+                            TextButton(
+                                onClick = onForgotPasswordClick,
+                                enabled = !submitting
+                            ) {
                                 Text(
                                     text = "Lupa kata sandi?",
                                     fontSize = 12.sp,
@@ -381,14 +319,10 @@ fun LoginScreen(
 
                         Button(
                             onClick = {
-                                onLoginClick(
-                                    email,
-                                    password,
-                                    rememberMe,
-                                    selectedRole
-                                )
+                                focusManager.clearFocus()
+                                onLoginClick(email.trim(), password, rememberMe)
                             },
-                            enabled = !submitting,
+                            enabled = !submitting && email.isNotBlank() && password.isNotBlank(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp),
@@ -399,7 +333,7 @@ fun LoginScreen(
                             )
                         ) {
                             Text(
-                                text = "Masuk sebagai ${selectedRole.label}",
+                                text = if (submitting) "Memeriksa akun..." else "Masuk",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -410,44 +344,23 @@ fun LoginScreen(
                 Spacer(Modifier.height(24.dp))
 
                 Text(
-                    text = "Butuh bantuan masuk? Hubungi admin atelier.",
+                    text = "Gunakan email dan kata sandi akun yang sudah terdaftar.",
                     fontSize = 12.sp,
                     color = BrownMuted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(16.dp))
 
                 TextButton(
                     onClick = onRegisterClick,
                     enabled = !submitting,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Belum punya akun? Daftar", color = Brown)
-                }
-
-                // Divider "AKSES OWNER"
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    HorizontalDivider(
-                        modifier = Modifier.width(20.dp),
-                        color = Gold
-                    )
                     Text(
-                        text = "MODE ${selectedRole.label.uppercase()}" ,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.12.em,
-                        color = BrownMuted
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.width(20.dp),
-                        color = Gold
+                        "Belum punya akun karyawan? Daftar",
+                        color = Brown
                     )
                 }
             }
@@ -471,7 +384,7 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
 private fun LoginScreenPreview() {
     MaterialTheme {
         LoginScreen(
-            onLoginClick = { _, _, _, _ -> }
+            onLoginClick = { _, _, _ -> }
         )
     }
 }

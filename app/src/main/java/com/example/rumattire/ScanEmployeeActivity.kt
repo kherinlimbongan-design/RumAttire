@@ -2547,149 +2547,93 @@ private data class EmployeeNavItem(
 
 @Composable
 private fun EmployeeBottomNavigation(
-
     selectedItem: String,
-
     onNavigate: (String) -> Unit
-
 ) {
-
-    val items = listOf(
-
-        EmployeeNavItem(
-            "Tugas",
-            Icons.Outlined.TaskAlt
+    val tabs = listOf(
+        "Tugas" to androidx.compose.ui.graphics.vector.rememberVectorPainter(
+            Icons.Outlined.CheckBox
         ),
-
-        EmployeeNavItem(
-            "Pesanan",
-            Icons.Outlined.Assignment
-        ),
-
-        EmployeeNavItem(
-            "Scan",
+        "Pesanan" to androidx.compose.ui.res.painterResource(R.drawable.ic_pesanan),
+        "Scan" to androidx.compose.ui.graphics.vector.rememberVectorPainter(
             Icons.Outlined.QrCodeScanner
         ),
-
-        EmployeeNavItem(
-            "Notifikasi",
-            Icons.Outlined.Notifications
-        ),
-
-        EmployeeNavItem(
-            "Lainnya",
-            Icons.Outlined.Menu
-        )
+        "Notifikasi" to androidx.compose.ui.res.painterResource(R.drawable.ic_notifikasi),
+        "Lainnya" to androidx.compose.ui.res.painterResource(R.drawable.ic_menu)
     )
 
+    val activeColor = Color(0xFF4A3328)
+    val inactiveColor = Color(0xFF77665A)
+    val activeBackground = Color(0xFFEADFCF)
 
-    Surface(
-
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding(),
-
-        color = Color(0xFFFCF9F4),
-
-        shadowElevation = 0.dp
-
-    ) {
-
-        Column {
-
-            HorizontalDivider(
-
-                color = AtelierBorder,
-
-                thickness = 1.dp
-            )
-
+    Surface(color = Color(0xFFFBF8F2)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                    )
+                )
+        ) {
+            HorizontalDivider(color = Color(0xFFE6DACA))
 
             Row(
-
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(73.dp)
-                    .padding(
-                        horizontal = 7.dp,
-                        vertical = 5.dp
-                    ),
-
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
-
             ) {
+                tabs.forEach { (label, icon) ->
+                    val selected = label == selectedItem
+                    val tint = if (selected) activeColor else inactiveColor
 
-                items.forEach { item ->
-
-                    val selected =
-                        item.label == selectedItem
-
-
-                    Column(
-
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(
-
-                                if (selected)
-                                    AtelierGoldLight
-                                else
-                                    Color.Transparent
-                            )
-                            .clickable {
-
-                                onNavigate(item.label)
-                            }
-                            .padding(vertical = 5.dp),
-
-                        horizontalAlignment = Alignment.CenterHorizontally,
-
-                        verticalArrangement = Arrangement.Center
-
+                    Surface(
+                        selected = selected,
+                        onClick = { onNavigate(label) },
+                        modifier = Modifier.weight(1f).heightIn(min = 64.dp),
+                        color = Color.Transparent
                     ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 3.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .widthIn(max = 64.dp)
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .background(
+                                        color = if (selected) activeBackground else Color.Transparent,
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    .padding(horizontal = 2.dp, vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    painter = icon,
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(22.dp)
+                                )
 
-                        Icon(
-
-                            imageVector = item.icon,
-
-                            contentDescription = item.label,
-
-                            tint = if (selected)
-                                AtelierBrown
-                            else
-                                AtelierBrownLight,
-
-                            modifier = Modifier.size(23.dp)
-                        )
-
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-
-                        Text(
-
-                            text = item.label,
-
-                            color = if (selected)
-                                AtelierBrown
-                            else
-                                AtelierBrownLight,
-
-                            fontSize = 10.sp,
-
-                            fontWeight = if (selected)
-                                FontWeight.Bold
-                            else
-                                FontWeight.Normal,
-
-                            maxLines = 1,
-
-                            textAlign = TextAlign.Center,
-
-                            overflow = TextOverflow.Clip
-                        )
+                                Text(
+                                    text = label,
+                                    color = tint,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = FontFamily.Default,
+                                        fontSize = 10.sp,
+                                        lineHeight = 14.sp,
+                                        letterSpacing = 0.sp,
+                                        fontWeight = if (selected) {
+                                            FontWeight.Bold
+                                        } else {
+                                            FontWeight.Normal
+                                        }
+                                    ),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
                 }
             }

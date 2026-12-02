@@ -2,28 +2,25 @@ package com.example.rumattire
 
 import android.graphics.Color as AndroidColor
 import android.view.Window
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.CheckBox
-import androidx.compose.material.icons.outlined.Checkroom
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,74 +28,54 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.example.rumattire.ui.theme.Typography
 
-// ============================================================
-// RUM ATTIRE - COLOR PALETTE
-// ============================================================
-
-private object RumPalette {
+private object DashboardColors {
     val canvas = Color(0xFFF7F2E9)
     val paper = Color(0xFFFBF8F2)
-    val white = Color(0xFFFFFFFF)
     val ink = Color(0xFF3B2A22)
-    val darkBrown = Color(0xFF4A3328)
-    val muted = Color(0xFF8B7B70)
-    val mutedDark = Color(0xFF6B5A4E)
+    val brown = Color(0xFF4A3328)
+    val muted = Color(0xFF77665A)
     val border = Color(0xFFE6DACA)
     val gold = Color(0xFFC9A96E)
-    val teal = Color(0xFF3CC4B3)
-    val tealDark = Color(0xFF1E9E8F)
-    val orange = Color(0xFFE8704A)
-    val purple = Color(0xFF7B61D9)
+    val teal = Color(0xFF1E9E8F)
     val blue = Color(0xFF2F6FDE)
-    val bluePale = Color(0xFFE4ECFB)
-    val tealPale = Color(0xFFDFF3EF)
-    val purplePale = Color(0xFFECE7FB)
-    val orangePale = Color(0xFFFDE8DE)
-    val returnPale = Color(0xFFFDF4DE)
-    val returnBorder = Color(0xFFEBCB82)
-    val returnInk = Color(0xFF5A3E00)
-    val preview = Color(0xFFF7F2E9)
-    val progressTrack = Color(0xFFEADFCF)
+    val orange = Color(0xFFE8704A)
+    val track = Color(0xFFEADFCF)
 }
 
-// ============================================================
-// MATERIAL 3 THEME
-// ============================================================
-
-private val RumLightColorScheme = lightColorScheme(
-    primary = RumPalette.darkBrown,
-    onPrimary = RumPalette.white,
-    secondary = RumPalette.tealDark,
-    background = RumPalette.canvas,
-    onBackground = RumPalette.ink,
-    surface = RumPalette.white,
-    onSurface = RumPalette.ink
-)
-
 @Composable
-fun RumAttireEmployeeTheme(
-    content: @Composable () -> Unit
-) {
+fun RumAttireEmployeeTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = RumLightColorScheme,
+        colorScheme = lightColorScheme(
+            primary = DashboardColors.brown,
+            onPrimary = Color.White,
+            secondary = DashboardColors.teal,
+            background = DashboardColors.canvas,
+            onBackground = DashboardColors.ink,
+            surface = Color.White,
+            onSurface = DashboardColors.ink
+        ),
+        typography = Typography,
         content = content
     )
 }
-
-// ============================================================
-// EMPLOYEE DATA STATE
-// ============================================================
 
 data class EmployeeDashboardUiState(
     val employeeName: String = "Sari",
@@ -110,62 +87,32 @@ data class EmployeeDashboardUiState(
     val pickupInfo: String = "Ambil 4 Nov, 16.00",
     val orderStatus: String = "Sedang diperiksa",
     val progress: Float = 0.5f,
-    val checkedItemsLabel: String =
-        "2 dari 4 barang diperiksa · Sari",
+    val checkedItemsLabel: String = "2 dari 4 barang diperiksa · Sari",
     val nextItemName: String = "Veil Tulle Panjang",
     val nextItemCode: String = "VL-003",
     val nextItemSize: String = "All size",
     val nextItemBox: String = "BX-012",
-    val returnTitle: String =
-        "Pengembalian Dinda hari ini",
-    val returnSubtitle: String =
-        "#WA-26038 · paling lambat 17.00 WIB",
+    val returnTitle: String = "Pengembalian Dinda hari ini",
+    val returnSubtitle: String = "#WA-26038 · paling lambat 17.00 WIB",
     val hasUnreadNotification: Boolean = true
 )
 
-enum class EmployeeTab {
-    TUGAS,
-    PESANAN,
-    SCAN,
-    NOTIFIKASI,
-    LAINNYA
-}
-
-// ============================================================
-// SYSTEM BAR CONFIGURATION
-// ============================================================
+enum class EmployeeTab { TUGAS, PESANAN, SCAN, NOTIFIKASI, LAINNYA }
 
 fun setRumAttireSystemBars(window: Window) {
-
-    window.statusBarColor =
-        AndroidColor.rgb(247, 242, 233)
-
-    window.navigationBarColor =
-        AndroidColor.rgb(251, 248, 242)
-
-    WindowCompat.setDecorFitsSystemWindows(
-        window,
-        true
-    )
-
-    WindowInsetsControllerCompat(
-        window,
-        window.decorView
-    ).apply {
+    window.statusBarColor = AndroidColor.rgb(247, 242, 233)
+    window.navigationBarColor = AndroidColor.rgb(251, 248, 242)
+    WindowCompat.setDecorFitsSystemWindows(window, true)
+    WindowInsetsControllerCompat(window, window.decorView).apply {
         isAppearanceLightStatusBars = true
         isAppearanceLightNavigationBars = true
     }
 }
 
-// ============================================================
-// EMPLOYEE DASHBOARD SCREEN
-// ============================================================
-
 @Composable
 fun EmployeeDashboardScreen(
     modifier: Modifier = Modifier,
-    state: EmployeeDashboardUiState =
-        EmployeeDashboardUiState(),
+    state: EmployeeDashboardUiState = EmployeeDashboardUiState(),
     onNotificationClick: () -> Unit = {},
     onPreparationClick: () -> Unit = {},
     onScanClick: () -> Unit = {},
@@ -175,1103 +122,537 @@ fun EmployeeDashboardScreen(
     onReturnClick: () -> Unit = {},
     onTabSelected: (EmployeeTab) -> Unit = {}
 ) {
-
-    var selectedTab by remember {
-        mutableStateOf(EmployeeTab.TUGAS)
-    }
-
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(RumPalette.canvas)
+            .background(DashboardColors.canvas)
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                )
+            )
     ) {
-
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)
         ) {
+            DashboardHeader(state.hasUnreadNotification, onNotificationClick)
+            Spacer(Modifier.height(8.dp))
 
-            Spacer(Modifier.height(40.dp))
-
-            EmployeeHeader(
-                hasUnreadNotification =
-                    state.hasUnreadNotification,
-                onNotificationClick =
-                    onNotificationClick
-            )
-
+            GreetingCard(state, onPreparationClick)
             Spacer(Modifier.height(16.dp))
 
-            GreetingCard(
-                employeeName = state.employeeName,
-                dateLabel = state.dateLabel,
-                preparationCount =
-                    state.preparationCount,
-                onClick = onPreparationClick
-            )
-
+            QuickActions(state, onPreparationClick, onScanClick, onReturnsClick)
             Spacer(Modifier.height(16.dp))
-
-            QuickActions(
-                preparationCount =
-                    state.preparationCount,
-                returnCount = state.returnCount,
-                onPreparationClick =
-                    onPreparationClick,
-                onScanClick = onScanClick,
-                onReturnsClick = onReturnsClick
-            )
-
-            Spacer(Modifier.height(18.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment =
-                    Alignment.CenterVertically,
-                horizontalArrangement =
-                    Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-
-                Text(
-                    text = "Sedang dikerjakan",
-                    color = RumPalette.ink,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = state.currentOrderCode,
-                    color = RumPalette.muted,
-                    fontSize = 12.sp
-                )
+                DashboardText("Sedang dikerjakan", 14, Modifier.weight(1f), bold = true)
+                DashboardText(state.currentOrderCode, 12, color = DashboardColors.muted)
             }
 
-            Spacer(Modifier.height(10.dp))
-
-            CurrentOrderCard(
-                state = state,
-                onClick = onOrderClick
-            )
-
+            Spacer(Modifier.height(8.dp))
+            CurrentOrderCard(state, onOrderClick)
             Spacer(Modifier.height(16.dp))
 
-            PrimaryButton(
-                text = "Lanjutkan checklist",
-                onClick = onContinueChecklist
-            )
+            Button(
+                onClick = onContinueChecklist,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = DashboardColors.brown,
+                    contentColor = Color.White
+                )
+            ) {
+                DashboardText("Lanjutkan checklist", 14, color = Color.White, bold = true)
+            }
 
             Spacer(Modifier.height(16.dp))
-
-            ReturnReminderCard(
-                title = state.returnTitle,
-                subtitle = state.returnSubtitle,
-                onClick = onReturnClick
-            )
-
-            Spacer(Modifier.height(16.dp))
+            ReturnReminder(state, onReturnClick)
         }
 
-        EmployeeBottomNavigation(
-            selectedTab = selectedTab,
-            onTabSelected = {
-                selectedTab = it
-                onTabSelected(it)
-            }
-        )
+        EmployeeBottomNavigation(EmployeeTab.TUGAS, onTabSelected)
     }
 }
 
-// ============================================================
-// EMPLOYEE HEADER
-// ============================================================
-
 @Composable
-private fun EmployeeHeader(
-    hasUnreadNotification: Boolean,
-    onNotificationClick: () -> Unit
-) {
-
+private fun DashboardHeader(hasUnread: Boolean, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        DashboardText("Rum Attire · Employee", 15, Modifier.weight(1f), bold = true)
 
-        Text(
-            text = "Rum Attire · Employee",
-            color = RumPalette.ink,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.SansSerif
-        )
-
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clickable(
-                    interactionSource = remember {
-                        MutableInteractionSource()
+        IconButton(onClick = onClick) {
+            Box {
+                Icon(
+                    painter = painterResource(R.drawable.ic_notifikasi),
+                    contentDescription = if (hasUnread) {
+                        "Notifikasi belum dibaca"
+                    } else {
+                        "Notifikasi"
                     },
-                    indication = null,
-                    onClick = onNotificationClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-
-            Icon(
-                imageVector =
-                    Icons.Outlined.NotificationsNone,
-                contentDescription = "Notifikasi",
-                tint = RumPalette.ink,
-                modifier = Modifier.size(27.dp)
-            )
-
-            if (hasUnreadNotification) {
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(
-                            x = (-1).dp,
-                            y = 1.dp
-                        )
-                        .size(9.dp)
-                        .background(
-                            RumPalette.orange,
-                            CircleShape
-                        )
-                        .border(
-                            1.5.dp,
-                            RumPalette.canvas,
-                            CircleShape
-                        )
+                    tint = DashboardColors.ink,
+                    modifier = Modifier.size(24.dp)
                 )
+                if (hasUnread) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .size(8.dp)
+                            .background(DashboardColors.orange, CircleShape)
+                            .border(1.dp, DashboardColors.canvas, CircleShape)
+                    )
+                }
             }
         }
     }
 }
 
-// ============================================================
-// GREETING CARD
-// ============================================================
-
-
 @Composable
-private fun GreetingCard(
-    employeeName: String,
-    dateLabel: String,
-    preparationCount: Int,
-    onClick: () -> Unit
-) {
+private fun GreetingCard(state: EmployeeDashboardUiState, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 174.dp)
+            .heightIn(min = 142.dp)
             .clip(shape)
             .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFF5C4336),
-                        Color(0xFF3A2820)
-                    )
-                )
+                Brush.linearGradient(listOf(Color(0xFF5C4336), Color(0xFF3A2820)))
             )
-            .border(
-                1.dp,
-                Color(0xFF8A6B4B),
-                shape
-            )
+            .border(1.dp, DashboardColors.gold.copy(alpha = 0.3f), shape)
     ) {
-
-        Canvas(Modifier.fillMaxSize()) {
-
-            val center = Offset(
-                size.width - 18.dp.toPx(),
-                4.dp.toPx()
-            )
-
+        Canvas(Modifier.matchParentSize()) {
+            val center = Offset(size.width - 18.dp.toPx(), 8.dp.toPx())
             drawCircle(
-                color = RumPalette.gold.copy(alpha = 0.13f),
-                radius = 92.dp.toPx(),
+                color = DashboardColors.gold.copy(alpha = 0.15f),
+                radius = 64.dp.toPx(),
                 center = center,
-                style = Stroke(width = 1.dp.toPx())
+                style = Stroke(1.dp.toPx())
             )
-
             drawCircle(
-                color = RumPalette.gold.copy(alpha = 0.10f),
-                radius = 120.dp.toPx(),
+                color = DashboardColors.gold.copy(alpha = 0.13f),
+                radius = 94.dp.toPx(),
                 center = center,
-                style = Stroke(width = 1.dp.toPx())
+                style = Stroke(1.dp.toPx())
             )
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 16.dp
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                DashboardText(
+                    state.dateLabel, 10, Modifier.weight(1f), DashboardColors.gold, bold = true
                 )
-        ) {
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                Text(
-                    text = dateLabel,
-                    color = RumPalette.gold,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-
                 Spacer(Modifier.width(8.dp))
-
-                Text(
-                    text = "R / A",
-                    color = RumPalette.gold,
-                    fontSize = 18.sp
-                )
+                DashboardText("R / A", 18, color = DashboardColors.gold)
             }
 
-            Spacer(Modifier.height(13.dp))
-
-            // NAMA KARYAWAN: BOLEH MENJADI DUA BARIS
-            Text(
-                text = "Selamat bekerja, $employeeName",
+            Spacer(Modifier.height(8.dp))
+            DashboardText(
+                text = "Selamat bekerja, ${state.employeeName}",
+                size = 27,
                 color = Color(0xFFFFF8EE),
-                fontSize = 25.sp,
-                lineHeight = 31.sp,
-                fontWeight = FontWeight.Normal,
-                fontFamily = FontFamily.SansSerif,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                fontFamily = FontFamily.Serif
             )
 
-            Spacer(Modifier.height(13.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(
-                        RumPalette.gold.copy(alpha = 0.38f)
-                    )
-            )
-
-            Spacer(Modifier.height(11.dp))
+            Spacer(Modifier.height(8.dp))
+            HorizontalDivider(color = DashboardColors.gold.copy(alpha = 0.32f))
+            Spacer(Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(18.dp))
                     .background(Color.White.copy(alpha = 0.10f))
-                    .clickable(
-                        interactionSource = remember {
-                            MutableInteractionSource()
-                        },
-                        indication = null,
-                        onClick = onClick
-                    )
-                    .padding(
-                        horizontal = 10.dp,
-                        vertical = 7.dp
-                    ),
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .background(
-                            RumPalette.teal,
-                            CircleShape
-                        )
+                Box(Modifier.size(7.dp).background(Color(0xFF3CC4B3), CircleShape))
+                DashboardText(
+                    text = "${state.preparationCount} pesanan perlu disiapkan hari ini",
+                    size = 11,
+                    modifier = Modifier.weight(1f, fill = false),
+                    color = Color(0xFFEFE2D2)
                 )
-
-                Spacer(Modifier.width(7.dp))
-
-                Text(
-                    text = "$preparationCount pesanan perlu disiapkan hari ini",
-                    color = Color(0xFFEADFCF),
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Spacer(Modifier.width(5.dp))
-
                 Icon(
-                    imageVector = Icons.Outlined.ChevronRight,
-                    contentDescription = null,
-                    tint = RumPalette.gold,
-                    modifier = Modifier.size(18.dp)
+                    Icons.Outlined.ChevronRight, null,
+                    Modifier.size(14.dp), tint = DashboardColors.gold
                 )
             }
         }
     }
 }
 
-
-// ============================================================
-// QUICK ACTIONS
-// ============================================================
+private data class DashboardAction(
+    val label: String,
+    val icon: Painter,
+    val tint: Color,
+    val background: Color,
+    val count: Int?,
+    val onClick: () -> Unit
+)
 
 @Composable
 private fun QuickActions(
-    preparationCount: Int,
-    returnCount: Int,
+    state: EmployeeDashboardUiState,
     onPreparationClick: () -> Unit,
     onScanClick: () -> Unit,
     onReturnsClick: () -> Unit
 ) {
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement =
-            Arrangement.spacedBy(12.dp)
-    ) {
-
-        QuickActionCard(
-            modifier = Modifier.weight(1f),
-            label = "Persiapan",
-            icon = Icons.Outlined.CheckBox,
-            iconTint = RumPalette.tealDark,
-            iconBackground = RumPalette.tealPale,
-            badge = preparationCount.takeIf {
-                it > 0
-            },
-            onClick = onPreparationClick
+    val actions = listOf(
+        DashboardAction(
+            "Persiapan", rememberVectorPainter(Icons.Outlined.CheckBox),
+            DashboardColors.teal, Color(0xFFDFF3EF), state.preparationCount, onPreparationClick
+        ),
+        DashboardAction(
+            "Scan QR", rememberVectorPainter(Icons.Outlined.QrCodeScanner),
+            Color(0xFF7B61D9), Color(0xFFECE7FB), null, onScanClick
+        ),
+        DashboardAction(
+            "Kembali", painterResource(R.drawable.ic_box),
+            DashboardColors.orange, Color(0xFFFDE8DE), state.returnCount, onReturnsClick
         )
+    )
 
-        QuickActionCard(
-            modifier = Modifier.weight(1f),
-            label = "Scan QR",
-            icon = Icons.Outlined.QrCodeScanner,
-            iconTint = RumPalette.purple,
-            iconBackground = RumPalette.purplePale,
-            badge = null,
-            onClick = onScanClick
-        )
-
-        QuickActionCard(
-            modifier = Modifier.weight(1f),
-            label = "Kembali",
-            icon = Icons.Outlined.Inventory2,
-            iconTint = RumPalette.orange,
-            iconBackground = RumPalette.orangePale,
-            badge = returnCount.takeIf {
-                it > 0
-            },
-            onClick = onReturnsClick
-        )
-    }
-}
-
-@Composable
-private fun QuickActionCard(
-    modifier: Modifier = Modifier,
-    label: String,
-    icon: ImageVector,
-    iconTint: Color,
-    iconBackground: Color,
-    badge: Int?,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = modifier
-            .height(90.dp) // Tinggi diperbesar dari 78.dp
-            .clip(RoundedCornerShape(15.dp))
-            .background(RumPalette.white)
-            .border(
-                1.dp,
-                RumPalette.border,
-                RoundedCornerShape(15.dp)
-            )
-            .clickable(
-                interactionSource = remember {
-                    MutableInteractionSource()
-                },
-                indication = null,
-                onClick = onClick
-            )
-            .padding(
-                horizontal = 12.dp,
-                vertical = 10.dp
-            )
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(iconBackground),
-                contentAlignment = Alignment.Center
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth / LocalDensity.current.fontScale >= 278.dp) {
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(23.dp)
-                )
+                actions.forEach { action ->
+                    QuickActionCard(action, Modifier.weight(1f).fillMaxHeight())
+                }
             }
-
-            Spacer(Modifier.weight(1f))
-
-            if (badge != null) {
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .background(
-                            if (iconTint == RumPalette.orange)
-                                RumPalette.orange
-                            else
-                                RumPalette.tealDark,
-                            CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = badge.toString(),
-                        color = RumPalette.white,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                actions.forEach { action ->
+                    QuickActionCard(action, Modifier.fillMaxWidth())
                 }
             }
         }
-
-        Spacer(Modifier.height(9.dp))
-
-        Text(
-            text = label,
-            color = RumPalette.ink,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.SansSerif,
-            maxLines = 1,
-            softWrap = false
-        )
     }
 }
 
-// ============================================================
-// CURRENT ORDER CARD
-// ============================================================
+@Composable
+private fun QuickActionCard(action: DashboardAction, modifier: Modifier) {
+    Surface(
+        onClick = action.onClick,
+        modifier = modifier.heightIn(min = 78.dp),
+        shape = RoundedCornerShape(15.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, DashboardColors.border)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                IconTile(action.icon, action.background, action.tint, 34, 20)
+
+                val count = action.count
+                if (count != null && count > 0) {
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
+                            .background(action.tint, CircleShape)
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        DashboardText(count.toString(), 10, color = Color.White, bold = true)
+                    }
+                }
+            }
+            DashboardText(action.label, 13, bold = true)
+        }
+    }
+}
 
 @Composable
-private fun CurrentOrderCard(
-    state: EmployeeDashboardUiState,
-    onClick: () -> Unit
-) {
+private fun CurrentOrderCard(state: EmployeeDashboardUiState, onClick: () -> Unit) {
+    val progress = state.progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    val percent = (progress * 100).toInt()
 
-    val shape = RoundedCornerShape(16.dp)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(RumPalette.white)
-            .border(
-                1.5.dp,
-                RumPalette.ink,
-                shape
-            )
-            .clickable(
-                interactionSource = remember {
-                    MutableInteractionSource()
-                },
-                indication = null,
-                onClick = onClick
-            )
-            .padding(
-                horizontal = 16.dp,
-                vertical = 15.dp
-            )
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(15.dp),
+        color = Color.White,
+        border = BorderStroke(1.5.dp, DashboardColors.brown)
     ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val sideBySide = maxWidth / LocalDensity.current.fontScale >= 305.dp
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 40.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconTile(
+                        painterResource(R.drawable.ic_pesanan),
+                        Color(0xFFF3EBDD), DashboardColors.brown, 40, 24
+                    )
 
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF3EBDD)),
-                contentAlignment = Alignment.Center
-            ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        if (sideBySide) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                DashboardText(
+                                    state.customerName, 15, Modifier.weight(1f), bold = true
+                                )
+                                OrderStatus(state.orderStatus, Modifier.widthIn(max = 142.dp))
+                            }
+                        } else {
+                            DashboardText(state.customerName, 15, bold = true)
+                        }
 
-                Icon(
-                    imageVector =
-                        Icons.Outlined.Assignment,
-                    contentDescription = null,
-                    tint = RumPalette.darkBrown,
-                    modifier = Modifier.size(24.dp)
-                )
+                        DashboardText(
+                            text = "${state.currentOrderCode} · ${state.pickupInfo}",
+                            size = 11,
+                            color = DashboardColors.muted
+                        )
+
+                        if (!sideBySide) {
+                            Spacer(Modifier.height(2.dp))
+                            OrderStatus(state.orderStatus)
+                        }
+                    }
+                }
             }
 
-            Spacer(Modifier.width(12.dp))
-
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-
-                Text(
-                    text = state.customerName,
-                    color = RumPalette.ink,
-                    fontSize = 15.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.SansSerif,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Text(
-                    text = "${state.currentOrderCode} · ${state.pickupInfo}",
-                    color = RumPalette.muted,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.height(13.dp))
+            HorizontalDivider(color = DashboardColors.border)
+            Spacer(Modifier.height(10.dp))
 
             Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(RumPalette.bluePale)
-                    .padding(
-                        horizontal = 8.dp,
-                        vertical = 5.dp
-                    ),
-                verticalAlignment =
-                    Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-
-                Icon(
-                    imageVector =
-                        Icons.Outlined.AccessTime,
-                    contentDescription = null,
-                    tint = RumPalette.blue,
-                    modifier = Modifier.size(18.dp)
-                )
-
-                Spacer(Modifier.width(4.dp))
-
-                Text(
-                    text = state.orderStatus,
-                    color = RumPalette.blue,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.SansSerif,
-                    maxLines = 1
-                )
+                DashboardText("Kemajuan pesanan", 12, Modifier.weight(1f), DashboardColors.muted)
+                DashboardText("$percent%", 13, bold = true)
             }
-        }
 
-        Spacer(Modifier.height(17.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(RumPalette.border)
-        )
-
-        Spacer(Modifier.height(11.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment =
-                Alignment.CenterVertically,
-            horizontalArrangement =
-                Arrangement.SpaceBetween
-        ) {
-
-            Text(
-                text = "Kemajuan pesanan",
-                color = RumPalette.muted,
-                fontSize = 13.sp,
-                fontFamily = FontFamily.SansSerif
-            )
-
-            Text(
-                text = "${(state.progress.coerceIn(0f, 1f) * 100).toInt()}%",
-                color = RumPalette.ink,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Spacer(Modifier.height(6.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(CircleShape)
-                .background(RumPalette.progressTrack)
-        ) {
-
+            Spacer(Modifier.height(6.dp))
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(
-                        state.progress.coerceIn(0f, 1f)
-                    )
-                    .fillMaxHeight()
+                    .fillMaxWidth()
+                    .height(8.dp)
                     .clip(CircleShape)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                RumPalette.blue,
-                                RumPalette.tealDark
+                    .background(DashboardColors.track)
+                    .semantics {
+                        progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                    }
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(progress)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(DashboardColors.blue, DashboardColors.teal)
                             )
                         )
-                    )
-            )
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        Row(
-            verticalAlignment =
-                Alignment.CenterVertically
-        ) {
-
-            Icon(
-                imageVector =
-                    Icons.Outlined.AccessTime,
-                contentDescription = null,
-                tint = RumPalette.muted,
-                modifier = Modifier.size(19.dp)
-            )
-
-            Spacer(Modifier.width(4.dp))
-
-            Text(
-                text = state.checkedItemsLabel,
-                color = RumPalette.muted,
-                fontSize = 12.sp,
-                fontFamily = FontFamily.SansSerif,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        Spacer(Modifier.height(11.dp))
-
-        NextItemPreview(
-            itemName = state.nextItemName,
-            itemCode = state.nextItemCode,
-            itemSize = state.nextItemSize,
-            boxCode = state.nextItemBox
-        )
-    }
-}
-
-// ============================================================
-// NEXT ITEM PREVIEW
-// ============================================================
-
-@Composable
-private fun NextItemPreview(
-    itemName: String,
-    itemCode: String,
-    itemSize: String,
-    boxCode: String
-) {
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(RumPalette.preview)
-            .padding(horizontal = 8.dp),
-        verticalAlignment =
-            Alignment.CenterVertically
-    ) {
-
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(RumPalette.white),
-            contentAlignment = Alignment.Center
-        ) {
-
-            Icon(
-                imageVector =
-                    Icons.Outlined.Checkroom,
-                contentDescription = null,
-                tint = RumPalette.darkBrown,
-                modifier = Modifier.size(21.dp)
-            )
-        }
-
-        Spacer(Modifier.width(10.dp))
-
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-
-            Text(
-                text = itemName,
-                color = RumPalette.ink,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.SansSerif,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Text(
-                text = "Berikutnya · $itemCode · $itemSize",
-                color = RumPalette.muted,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.SansSerif,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        Spacer(Modifier.width(5.dp))
-
-        Row(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(RumPalette.white)
-                .border(
-                    1.dp,
-                    RumPalette.border,
-                    CircleShape
                 )
-                .padding(
-                    horizontal = 8.dp,
-                    vertical = 6.dp
-                ),
-            verticalAlignment =
-                Alignment.CenterVertically
-        ) {
+            }
 
-            Icon(
-                imageVector =
-                    Icons.Outlined.Inventory2,
-                contentDescription = null,
-                tint = RumPalette.darkBrown,
-                modifier = Modifier.size(15.dp)
-            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Outlined.AccessTime, null,
+                    Modifier.size(16.dp), tint = DashboardColors.muted
+                )
+                DashboardText(
+                    state.checkedItemsLabel, 12, Modifier.weight(1f), DashboardColors.muted
+                )
+            }
 
-            Spacer(Modifier.width(5.dp))
-
-            Text(
-                text = boxCode,
-                color = RumPalette.darkBrown,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Spacer(Modifier.height(10.dp))
+            NextItemPreview(state)
         }
     }
 }
 
-// ============================================================
-// PRIMARY BUTTON
-// ============================================================
-
 @Composable
-private fun PrimaryButton(
-    text: String,
-    onClick: () -> Unit
-) {
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(RumPalette.darkBrown)
-            .clickable(
-                interactionSource = remember {
-                    MutableInteractionSource()
-                },
-                indication = null,
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-
-        Text(
-            text = text,
-            color = RumPalette.white,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.SansSerif
-        )
-    }
-}
-
-// ============================================================
-// RETURN REMINDER CARD
-// ============================================================
-
-@Composable
-private fun ReturnReminderCard(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit
-) {
-
+private fun OrderStatus(status: String, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(RumPalette.returnPale)
-            .border(
-                1.dp,
-                RumPalette.returnBorder,
-                RoundedCornerShape(16.dp)
-            )
-            .clickable(
-                interactionSource = remember {
-                    MutableInteractionSource()
-                },
-                indication = null,
-                onClick = onClick
-            )
-            .padding(horizontal = 15.dp),
-        verticalAlignment =
-            Alignment.CenterVertically
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFFE4ECFB))
+            .padding(horizontal = 7.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .background(
-                    Color(0xFFFBE5AE),
-                    CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-
-            Icon(
-                imageVector =
-                    Icons.Outlined.AccessTime,
-                contentDescription = null,
-                tint = Color(0xFF9A6A00),
-                modifier = Modifier.size(21.dp)
-            )
-        }
-
-        Spacer(Modifier.width(12.dp))
-
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-
-            Text(
-                text = title,
-                color = RumPalette.returnInk,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.SansSerif,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Text(
-                text = subtitle,
-                color = Color(0xFF8A641D),
-                fontSize = 11.sp,
-                fontFamily = FontFamily.SansSerif,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        Icon(
-            imageVector =
-                Icons.Outlined.ChevronRight,
-            contentDescription = "Lihat pengembalian",
-            tint = Color(0xFF9A6A00),
-            modifier = Modifier.size(22.dp)
-        )
+        Icon(Icons.Outlined.AccessTime, null, Modifier.size(15.dp), tint = DashboardColors.blue)
+        DashboardText(status, 11, color = Color(0xFF235CC1), bold = true)
     }
 }
 
-// ============================================================
-// EMPLOYEE BOTTOM NAVIGATION
-// ============================================================
+@Composable
+private fun NextItemPreview(state: EmployeeDashboardUiState) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .background(DashboardColors.canvas, RoundedCornerShape(12.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    ) {
+        val sideBySide = maxWidth / LocalDensity.current.fontScale >= 280.dp
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconTile(
+                painterResource(R.drawable.ic_detail_garment),
+                Color.White, DashboardColors.brown, 28, 20
+            )
+            Column(Modifier.weight(1f)) {
+                DashboardText(state.nextItemName, 13, bold = true)
+                DashboardText(
+                    text = "Berikutnya · ${state.nextItemCode} · ${state.nextItemSize}",
+                    size = 11,
+                    color = DashboardColors.muted
+                )
+
+                if (!sideBySide) {
+                    Spacer(Modifier.height(4.dp))
+                    BoxCode(state.nextItemBox)
+                }
+            }
+
+            if (sideBySide) {
+                BoxCode(state.nextItemBox, Modifier.widthIn(max = 104.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoxCode(code: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .background(Color.White, CircleShape)
+            .border(1.dp, DashboardColors.border, CircleShape)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_box), null,
+            Modifier.size(14.dp), tint = DashboardColors.brown
+        )
+        DashboardText(code, 11, color = DashboardColors.brown, bold = true)
+    }
+}
+
+@Composable
+private fun ReturnReminder(state: EmployeeDashboardUiState, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+        color = Color(0xFFFDF4DE),
+        shape = RoundedCornerShape(15.dp),
+        border = BorderStroke(1.dp, Color(0xFFEBCB82))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val accent = Color(0xFF9A6A00)
+            Box(
+                Modifier.size(32.dp).background(Color(0xFFFBE5AE), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Outlined.AccessTime, null, Modifier.size(18.dp), tint = accent)
+            }
+
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                DashboardText(state.returnTitle, 13, color = Color(0xFF5A3E00), bold = true)
+                DashboardText(state.returnSubtitle, 11, color = Color(0xFF795516))
+            }
+
+            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = accent)
+        }
+    }
+}
 
 @Composable
 private fun EmployeeBottomNavigation(
     selectedTab: EmployeeTab,
     onTabSelected: (EmployeeTab) -> Unit
 ) {
-
-    val items = listOf(
-        Triple(
-            EmployeeTab.TUGAS,
-            "Tugas",
-            Icons.Outlined.CheckBox
-        ),
-        Triple(
-            EmployeeTab.PESANAN,
-            "Pesanan",
-            Icons.Outlined.Assignment
-        ),
-        Triple(
-            EmployeeTab.SCAN,
-            "Scan",
-            Icons.Outlined.QrCodeScanner
-        ),
-        Triple(
-            EmployeeTab.NOTIFIKASI,
-            "Notifikasi",
-            Icons.Outlined.NotificationsNone
-        ),
-        Triple(
-            EmployeeTab.LAINNYA,
-            "Lainnya",
-            Icons.Outlined.Menu
-        )
+    val tabs = listOf(
+        Triple(EmployeeTab.TUGAS, "Tugas", rememberVectorPainter(Icons.Outlined.CheckBox)),
+        Triple(EmployeeTab.PESANAN, "Pesanan", painterResource(R.drawable.ic_pesanan)),
+        Triple(EmployeeTab.SCAN, "Scan", rememberVectorPainter(Icons.Outlined.QrCodeScanner)),
+        Triple(EmployeeTab.NOTIFIKASI, "Notifikasi", painterResource(R.drawable.ic_notifikasi)),
+        Triple(EmployeeTab.LAINNYA, "Lainnya", painterResource(R.drawable.ic_menu))
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(RumPalette.paper)
-            .navigationBarsPadding()
-    ) {
-
-        Box(
-            modifier = Modifier
+    Surface(color = DashboardColors.paper) {
+        Column(
+            Modifier
                 .fillMaxWidth()
-                .height(1.dp)
-                .background(RumPalette.border)
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp),
-            verticalAlignment =
-                Alignment.CenterVertically
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
         ) {
+            HorizontalDivider(color = DashboardColors.border)
 
-            items.forEach { (tab, label, icon) ->
+            Row(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEach { (tab, label, icon) ->
+                    val selected = tab == selectedTab
+                    val tint = if (selected) DashboardColors.brown else DashboardColors.muted
 
-                val selected = selectedTab == tab
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(
-                            interactionSource = remember {
-                                MutableInteractionSource()
-                            },
-                            indication = null,
-                            onClick = {
-                                onTabSelected(tab)
-                            }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-
-                    Column(
+                    Box(
                         modifier = Modifier
-                            .width(64.dp)
-                            .height(52.dp)
-                            .clip(
-                                RoundedCornerShape(17.dp)
+                            .weight(1f)
+                            .heightIn(min = 64.dp)
+                            .selectable(
+                                selected = selected,
+                                role = Role.Tab,
+                                onClick = { onTabSelected(tab) }
                             )
-                            .background(
-                                if (selected) {
-                                    Color(0xFFEADFCF)
-                                } else {
-                                    Color.Transparent
-                                }
-                            ),
-                        horizontalAlignment =
-                            Alignment.CenterHorizontally,
-                        verticalArrangement =
-                            Arrangement.Center
+                            .padding(horizontal = 3.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-
-                        Box {
-
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = label,
-                                tint = if (selected) {
-                                    RumPalette.darkBrown
-                                } else {
-                                    RumPalette.mutedDark
-                                },
-                                modifier = Modifier.size(25.dp)
-                            )
-
-                            if (
-                                tab == EmployeeTab.NOTIFIKASI
-                            ) {
-
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .offset(
-                                            x = 2.dp,
-                                            y = (-1).dp
-                                        )
-                                        .size(8.dp)
-                                        .background(
-                                            RumPalette.orange,
-                                            CircleShape
-                                        )
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = 64.dp)
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .background(
+                                    if (selected) DashboardColors.track else Color.Transparent,
+                                    RoundedCornerShape(14.dp)
                                 )
-                            }
+                                .padding(horizontal = 2.dp, vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(icon, null, Modifier.size(22.dp), tint = tint)
+                            DashboardText(
+                                label, 10, color = tint, bold = selected, textAlign = TextAlign.Center
+                            )
                         }
-
-                        Spacer(Modifier.height(2.dp))
-
-                        Text(
-                            text = label,
-                            color = if (selected) {
-                                RumPalette.darkBrown
-                            } else {
-                                RumPalette.mutedDark
-                            },
-                            fontSize = 10.sp,
-                            fontWeight = if (selected) {
-                                FontWeight.Bold
-                            } else {
-                                FontWeight.Normal
-                            },
-                            fontFamily = FontFamily.SansSerif,
-                            maxLines = 1
-                        )
                     }
                 }
             }
@@ -1279,19 +660,52 @@ private fun EmployeeBottomNavigation(
     }
 }
 
-// ============================================================
-// ANDROID STUDIO PREVIEW
-// ============================================================
+@Composable
+private fun IconTile(
+    icon: Painter,
+    background: Color,
+    tint: Color,
+    tileSize: Int,
+    iconSize: Int
+) {
+    Box(
+        modifier = Modifier
+            .size(tileSize.dp)
+            .background(background, RoundedCornerShape(11.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, null, Modifier.size(iconSize.dp), tint = tint)
+    }
+}
 
-@Preview(
-    name = "Rum Attire Employee Dashboard",
-    showBackground = true,
-    widthDp = 393,
-    heightDp = 852
-)
+@Composable
+private fun DashboardText(
+    text: String,
+    size: Int,
+    modifier: Modifier = Modifier,
+    color: Color = DashboardColors.ink,
+    bold: Boolean = false,
+    fontFamily: FontFamily = FontFamily.Default,
+    textAlign: TextAlign = TextAlign.Start
+) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = color,
+        style = MaterialTheme.typography.bodyMedium.copy(
+            fontFamily = fontFamily,
+            fontSize = size.sp,
+            lineHeight = (size + 4).sp,
+            letterSpacing = 0.sp,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
+        ),
+        textAlign = textAlign
+    )
+}
+
+@Preview(name = "Beranda Employee", showBackground = true, widthDp = 393, heightDp = 852)
 @Composable
 private fun EmployeeDashboardPreview() {
-
     RumAttireEmployeeTheme {
         EmployeeDashboardScreen()
     }
