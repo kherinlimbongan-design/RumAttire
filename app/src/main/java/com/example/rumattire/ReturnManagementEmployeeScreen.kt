@@ -1,20 +1,40 @@
-
 package com.example.rumattire
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -41,18 +62,21 @@ import androidx.compose.ui.unit.sp
 // COLOR PALETTE
 // ============================================================
 
-private val ReturnBackground = Color(0xFFF4EFE7)
-private val ReturnSurface = Color(0xFFFCF9F3)
-private val ReturnBrown = Color(0xFF2E211B)
-private val ReturnSecondary = Color(0xFF8C7B6F)
+private val ReturnBackground = Color(0xFFF7F2E9)
+private val ReturnCard = Color(0xFFFFFFFF)
+private val ReturnFooterBg = Color(0xFFFBF8F2)
+private val ReturnBrown = Color(0xFF3B2A22)
+private val ReturnSecondary = Color(0xFF998779)
 private val ReturnMuted = Color(0xFF5A4A3F)
-private val ReturnBorder = Color(0xFFE4DACB)
+private val ReturnBorder = Color(0xFFE6DACA)
 
-private val ReturnHeroStart = Color(0xFF5C4538)
-private val ReturnHeroEnd = Color(0xFF2F211B)
+private val ReturnHeroStart = Color(0xFF5C4336)
+private val ReturnHeroEnd = Color(0xFF3A2820)
+private val ReturnGold = Color(0xFFD5B66C)
+private val ReturnProgressTrack = Color(0xFF6B5A50)
 
-private val ReturnSuccessBg = Color(0xFFD8F0EA)
-private val ReturnSuccess = Color(0xFF1E8F7E)
+private val ReturnSuccessBg = Color(0xFFDFF3EF)
+private val ReturnSuccess = Color(0xFF1E9E8F)
 private val ReturnSuccessDark = Color(0xFF17756A)
 private val ReturnSuccessBorder = Color(0xFFBFE3DB)
 
@@ -68,28 +92,28 @@ private val ReturnWarningDark = Color(0xFF8A6410)
 private val ReturnPurple = Color(0xFF6C5CE7)
 private val ReturnPurpleBg = Color(0xFFEEEAFE)
 
-private val ReturnItemIconBg = Color(0xFFF6EEE2)
+private val ReturnItemIconBg = Color(0xFFF3EBDD)
 private val ReturnNoteBg = Color(0xFFFDF0EA)
-private val ReturnDisabled = Color(0xFFC9BBAD)
+private val ReturnDisabled = Color(0xFFD9CDBD)
 
 
 // ============================================================
 // DATA MODEL
 // ============================================================
 
-private enum class ReturnCondition {
+internal enum class ReturnCondition {
     GOOD,
     DAMAGED,
     MISSING,
     PENDING
 }
 
-private enum class ReturnItemIcon {
+internal enum class ReturnItemIcon {
     SHIRT,
     CROWN
 }
 
-private data class ReturnItemUi(
+internal data class ReturnItemUi(
     val id: String,
     val name: String,
     val sku: String,
@@ -107,7 +131,7 @@ data class ReturnItemResult(
     val note: String?
 )
 
-private fun initialReturnItems() = listOf(
+internal fun initialReturnItems() = listOf(
 
     ReturnItemUi(
         id = "GN-021",
@@ -158,16 +182,23 @@ private fun initialReturnItems() = listOf(
 // ============================================================
 
 @Composable
-fun ReturnManagementEmployeeScreen(
+internal fun ReturnManagementEmployeeScreen(
     modifier: Modifier = Modifier,
+    orderId: String = "#WA-26038",
+    customerName: String = "Dinda & Arif",
+    returnSubtitle: String = "Sewa · paling lambat kembali 17.00 WIB",
+    employeeName: String = "Sari",
+    initialItems: List<ReturnItemUi> = initialReturnItems(),
     onBack: () -> Unit = {},
     onItemStatusChanged: (String, String) -> Unit = { _, _ -> },
     onAddDamagePhoto: (String) -> Unit = {},
     onFinishReturn: (List<ReturnItemResult>) -> Unit = {}
 ) {
 
-    var items by remember {
-        mutableStateOf(initialReturnItems())
+    BackHandler(onBack = onBack)
+
+    var items by remember(initialItems) {
+        mutableStateOf(initialItems)
     }
 
     val totalItems = items.size
@@ -176,8 +207,6 @@ fun ReturnManagementEmployeeScreen(
         it.condition == ReturnCondition.GOOD
     }
 
-    // Barang rusak dan hilang masuk kategori
-    // barang yang membutuhkan tindak lanjut.
     val damagedCount = items.count {
         it.condition == ReturnCondition.DAMAGED ||
                 it.condition == ReturnCondition.MISSING
@@ -201,7 +230,14 @@ fun ReturnManagementEmployeeScreen(
 
             items = items.map { item ->
                 if (item.id == itemId) {
-                    item.copy(condition = newCondition)
+                    item.copy(
+                        condition = newCondition,
+                        note = if (newCondition == ReturnCondition.DAMAGED) {
+                            item.note ?: "Terdapat kerusakan saat dikembalikan."
+                        } else {
+                            item.note
+                        }
+                    )
                 } else {
                     item
                 }
@@ -210,148 +246,152 @@ fun ReturnManagementEmployeeScreen(
             onItemStatusChanged(itemId, newCondition.name)
         }
 
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = ReturnBackground
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(ReturnBackground)
     ) {
 
+        // FIXED HEADER
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 16.dp)
         ) {
-
-            // HEADER
             ReturnHeader(
+                orderId = orderId,
                 onBack = onBack
             )
+        }
 
-            // SCROLLABLE CONTENT
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-            ) {
+        // SCROLLABLE CONTENT
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 12.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+            // ORDER INFORMATION
+            item(key = "hero") {
+                ReturnHeroCard(
+                    customerName = customerName,
+                    returnSubtitle = returnSubtitle,
+                    employeeName = employeeName,
+                    inspectedCount = inspectedCount,
+                    totalItems = totalItems,
+                    progress = progress
+                )
+            }
+
+            // SUMMARY CARDS
+            item(key = "summary") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
 
-                    Spacer(Modifier.height(4.dp))
-
-                    // ORDER INFORMATION
-                    ReturnHeroCard(
-                        inspectedCount = inspectedCount,
-                        totalItems = totalItems,
-                        progress = progress
+                    ReturnSummaryCard(
+                        modifier = Modifier.weight(1f),
+                        count = goodCount,
+                        label = "Baik",
+                        icon = ReturnGlyphType.CHECK,
+                        iconBackground = ReturnSuccessBg,
+                        iconColor = ReturnSuccess,
+                        countColor = ReturnSuccess
                     )
 
-                    Spacer(Modifier.height(12.dp))
+                    ReturnSummaryCard(
+                        modifier = Modifier.weight(1f),
+                        count = damagedCount,
+                        label = "Rusak",
+                        icon = ReturnGlyphType.WARNING,
+                        iconBackground = ReturnDangerBg,
+                        iconColor = ReturnDanger,
+                        countColor = ReturnDanger
+                    )
 
-                    // SUMMARY CARDS
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-
-                        ReturnSummaryCard(
-                            modifier = Modifier.weight(1f),
-                            count = goodCount,
-                            label = "Baik",
-                            icon = ReturnGlyphType.CHECK,
-                            iconBackground = ReturnSuccessBg,
-                            iconColor = ReturnSuccess,
-                            countColor = ReturnSuccess
-                        )
-
-                        ReturnSummaryCard(
-                            modifier = Modifier.weight(1f),
-                            count = damagedCount,
-                            label = "Rusak",
-                            icon = ReturnGlyphType.WARNING,
-                            iconBackground = ReturnDangerBg,
-                            iconColor = ReturnDanger,
-                            countColor = ReturnDanger
-                        )
-
-                        ReturnSummaryCard(
-                            modifier = Modifier.weight(1f),
-                            count = pendingCount,
-                            label = "Belum",
-                            icon = ReturnGlyphType.CLOCK,
-                            iconBackground = ReturnWarningBg,
-                            iconColor = ReturnWarning,
-                            countColor = ReturnWarning
-                        )
-                    }
-
-                    Spacer(Modifier.height(18.dp))
-
-                    // SECTION TITLE
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                        Text(
-                            text = "Pemeriksaan barang",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ReturnBrown
-                        )
-
-                        Spacer(Modifier.weight(1f))
-
-                        Text(
-                            text = "$totalItems barang",
-                            fontSize = 12.sp,
-                            color = ReturnSecondary
-                        )
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    // RETURN ITEM LIST
-                    items.forEachIndexed { index, item ->
-
-                        ReturnItemCard(
-                            item = item,
-                            onConditionSelected = { condition ->
-                                updateCondition(item.id, condition)
-                            },
-                            onAddPhoto = {
-                                onAddDamagePhoto(item.id)
-                            }
-                        )
-
-                        if (index != items.lastIndex) {
-                            Spacer(Modifier.height(12.dp))
-                        }
-                    }
-
-                    Spacer(Modifier.height(16.dp))
+                    ReturnSummaryCard(
+                        modifier = Modifier.weight(1f),
+                        count = pendingCount,
+                        label = "Belum",
+                        icon = ReturnGlyphType.CLOCK,
+                        iconBackground = ReturnWarningBg,
+                        iconColor = ReturnWarning,
+                        countColor = ReturnWarning
+                    )
                 }
             }
 
-            // FIXED BOTTOM ACTION
-            ReturnFooter(
-                remainingCount = remainingCount,
-                onFinish = {
-                    if (remainingCount == 0) {
-                        onFinishReturn(
-                            items.map {
-                                ReturnItemResult(
-                                    itemId = it.id,
-                                    condition = it.condition.name,
-                                    note = it.note
-                                )
-                            }
-                        )
-                    }
+            // SECTION TITLE
+            item(key = "section-title") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 3.dp)
+                        .heightIn(min = 22.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+
+                    Text(
+                        text = "Pemeriksaan barang",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ReturnBrown
+                    )
+
+                    Text(
+                        text = "$totalItems barang",
+                        fontSize = 12.sp,
+                        color = ReturnSecondary
+                    )
                 }
-            )
+            }
+
+            // RETURN ITEM LIST
+            items(
+                items = items,
+                key = { it.id }
+            ) { item ->
+
+                ReturnItemCard(
+                    item = item,
+                    onConditionSelected = { condition ->
+                        updateCondition(item.id, condition)
+                    },
+                    onAddPhoto = {
+                        onAddDamagePhoto(item.id)
+                    }
+                )
+            }
         }
+
+        // FIXED BOTTOM ACTION
+        ReturnFooter(
+            remainingCount = remainingCount,
+            enabled = totalItems > 0 && remainingCount == 0,
+            onFinish = {
+                if (totalItems > 0 && remainingCount == 0) {
+                    onFinishReturn(
+                        items.map {
+                            ReturnItemResult(
+                                itemId = it.id,
+                                condition = it.condition.name,
+                                note = it.note
+                            )
+                        }
+                    )
+                }
+            }
+        )
     }
 }
 
@@ -362,20 +402,21 @@ fun ReturnManagementEmployeeScreen(
 
 @Composable
 private fun ReturnHeader(
+    orderId: String,
     onBack: () -> Unit
 ) {
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .padding(horizontal = 20.dp),
+            .padding(top = 28.dp)
+            .height(40.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
 
         Box(
             modifier = Modifier
-                .size(28.dp)
+                .size(40.dp)
                 .clip(CircleShape)
                 .clickable(
                     role = Role.Button,
@@ -387,26 +428,26 @@ private fun ReturnHeader(
             ReturnGlyph(
                 type = ReturnGlyphType.BACK,
                 tint = ReturnBrown,
-                modifier = Modifier.size(21.dp),
-                strokeWidth = 2.dp
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 1.8.dp
             )
         }
 
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(4.dp))
 
         Text(
             text = "Pengembalian barang",
+            modifier = Modifier.weight(1f),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = ReturnBrown,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
 
-        Spacer(Modifier.weight(1f))
-
         Text(
-            text = "#WA-26038",
-            fontSize = 12.sp,
+            text = orderId,
+            fontSize = 11.sp,
             color = ReturnSecondary,
             maxLines = 1
         )
@@ -420,151 +461,145 @@ private fun ReturnHeader(
 
 @Composable
 private fun ReturnHeroCard(
+    customerName: String,
+    returnSubtitle: String,
+    employeeName: String,
     inspectedCount: Int,
     totalItems: Int,
     progress: Float
 ) {
 
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(16.dp)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(148.dp)
+            .heightIn(min = 100.dp)
             .clip(shape)
             .background(
-                Brush.linearGradient(
+                Brush.horizontalGradient(
                     colors = listOf(
                         ReturnHeroStart,
                         ReturnHeroEnd
-                    ),
-                    start = Offset(0f, 0f),
-                    end = Offset(140f, 260f)
+                    )
                 )
+            )
+            .border(
+                width = 1.dp,
+                color = Color(0xFF80664E),
+                shape = shape
             )
     ) {
 
-        // Decorative circular pattern
         Canvas(
             modifier = Modifier.matchParentSize()
         ) {
 
             val center = Offset(
-                x = size.width * 1.02f,
-                y = size.height * 0.17f
+                x = size.width - 18.dp.toPx(),
+                y = 18.dp.toPx()
             )
 
             drawCircle(
-                color = Color.White.copy(alpha = 0.035f),
-                radius = size.width * 0.39f,
-                center = center
+                color = ReturnGold.copy(alpha = 0.13f),
+                radius = 76.dp.toPx(),
+                center = center,
+                style = Stroke(width = 1.dp.toPx())
             )
 
             drawCircle(
-                color = Color.White.copy(alpha = 0.035f),
-                radius = size.width * 0.29f,
-                center = center
-            )
-
-            drawCircle(
-                color = Color.White.copy(alpha = 0.035f),
-                radius = size.width * 0.19f,
-                center = center
+                color = ReturnGold.copy(alpha = 0.13f),
+                radius = 101.dp.toPx(),
+                center = center,
+                style = Stroke(width = 1.dp.toPx())
             )
         }
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(
-                    horizontal = 16.dp,
-                    vertical = 14.dp
+                    horizontal = 14.dp,
+                    vertical = 12.dp
                 )
         ) {
 
-            // TOP INFORMATION
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
 
                 Text(
                     text = "PENGEMBALIAN · HARI INI",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFC4A46A),
+                    color = ReturnGold,
                     letterSpacing = 0.2.sp
                 )
-
-                Spacer(Modifier.weight(1f))
 
                 Text(
                     text = "$inspectedCount/$totalItems diperiksa",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = ReturnSurface
+                    color = ReturnGold
                 )
             }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
 
-            // CUSTOMER NAME
             Text(
-                text = "Dinda & Arif",
-                fontSize = 25.sp,
+                text = customerName,
+                fontSize = 22.sp,
                 fontFamily = FontFamily.Serif,
-                color = ReturnSurface,
-                lineHeight = 29.sp,
-                maxLines = 1
-            )
-
-            Spacer(Modifier.height(1.dp))
-
-            // ORDER TYPE
-            Text(
-                text = "Sewa · paling lambat kembali 17.00 WIB",
-                fontSize = 12.sp,
-                color = Color(0xFFE5D9CC),
+                color = Color.White,
+                lineHeight = 27.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(Modifier.height(13.dp))
+            Spacer(Modifier.height(1.dp))
 
-            // PROGRESS BAR
+            Text(
+                text = returnSubtitle,
+                fontSize = 11.sp,
+                color = Color(0xFFD8C9BC),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(Modifier.height(10.dp))
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Color.White.copy(alpha = 0.20f)
-                    )
+                    .height(7.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(ReturnProgressTrack)
             ) {
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progress.coerceIn(0f, 1f))
                         .fillMaxHeight()
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(50))
                         .background(
                             Brush.horizontalGradient(
                                 colors = listOf(
                                     Color(0xFF3B82F6),
-                                    Color(0xFF22A98B)
+                                    Color(0xFF3CC4B3)
                                 )
                             )
                         )
                 )
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
 
-            // EMPLOYEE INFORMATION
             Text(
-                text = "Petugas Sari · periksa kondisi setiap barang",
-                fontSize = 11.sp,
-                color = Color(0xFFE5D9CC),
+                text = "Petugas $employeeName · periksa kondisi setiap barang",
+                fontSize = 10.sp,
+                color = Color(0xFFD8C9BC),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -588,13 +623,13 @@ private fun ReturnSummaryCard(
     countColor: Color
 ) {
 
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(14.dp)
 
     Box(
         modifier = modifier
-            .height(80.dp)
+            .height(72.dp)
             .clip(shape)
-            .background(ReturnSurface)
+            .background(ReturnCard)
             .border(
                 width = 1.dp,
                 color = ReturnBorder,
@@ -602,12 +637,11 @@ private fun ReturnSummaryCard(
             )
     ) {
 
-        // ICON
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 12.dp, top = 11.dp)
-                .size(34.dp)
+                .padding(start = 10.dp, top = 9.dp)
+                .size(30.dp)
                 .background(
                     iconBackground,
                     CircleShape
@@ -618,16 +652,15 @@ private fun ReturnSummaryCard(
             ReturnGlyph(
                 type = icon,
                 tint = iconColor,
-                modifier = Modifier.size(17.dp)
+                modifier = Modifier.size(16.dp)
             )
         }
 
-        // COUNT BADGE
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 10.dp, end = 10.dp)
-                .size(22.dp)
+                .padding(top = 9.dp, end = 9.dp)
+                .size(20.dp)
                 .background(
                     countColor,
                     CircleShape
@@ -637,20 +670,19 @@ private fun ReturnSummaryCard(
 
             Text(
                 text = count.toString(),
-                fontSize = 11.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
         }
 
-        // LABEL
         Text(
             text = label,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(
-                    start = 12.dp,
-                    bottom = 9.dp
+                    start = 10.dp,
+                    bottom = 8.dp
                 ),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
@@ -671,7 +703,7 @@ private fun ReturnItemCard(
     onAddPhoto: () -> Unit
 ) {
 
-    val shape = RoundedCornerShape(21.dp)
+    val shape = RoundedCornerShape(14.dp)
 
     val borderColor = when {
         item.condition == ReturnCondition.DAMAGED ->
@@ -688,26 +720,26 @@ private fun ReturnItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(ReturnSurface)
+            .background(ReturnCard)
             .border(
                 width = 1.dp,
                 color = borderColor,
                 shape = shape
             )
-            .padding(15.dp)
+            .padding(14.dp)
     ) {
 
-        // ITEM HEADER
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 34.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            // ITEM ICON
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(ReturnItemIconBg),
                 contentAlignment = Alignment.Center
             ) {
@@ -721,24 +753,23 @@ private fun ReturnItemCard(
                         ReturnGlyphType.SHIRT
                     },
                     tint = ReturnMuted,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(19.dp),
                     strokeWidth = 1.7.dp
                 )
             }
 
             Spacer(Modifier.width(11.dp))
 
-            // ITEM NAME AND SKU
             Column(
                 modifier = Modifier.weight(1f)
             ) {
 
                 Text(
                     text = item.name,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = ReturnBrown,
-                    lineHeight = 16.sp,
+                    lineHeight = 18.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -748,23 +779,22 @@ private fun ReturnItemCard(
                 Text(
                     text = "${item.sku} · ${item.variant}",
                     fontSize = 11.sp,
+                    lineHeight = 14.sp,
                     color = ReturnSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
-            Spacer(Modifier.width(5.dp))
+            Spacer(Modifier.width(6.dp))
 
-            // CONDITION BADGE
             ReturnStatusPill(
                 condition = item.condition
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
-        // DIVIDER
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -772,62 +802,55 @@ private fun ReturnItemCard(
                 .background(ReturnBorder)
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
 
-        // BOX INFORMATION
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 21.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
 
             Text(
                 text = "Kembali ke box",
-                fontSize = 11.sp,
+                fontSize = 10.sp,
                 color = ReturnSecondary
             )
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(12.dp))
 
             Row(
                 modifier = Modifier
+                    .height(21.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFFDFBF7))
-                    .border(
-                        1.dp,
-                        ReturnBorder,
-                        CircleShape
-                    )
-                    .padding(
-                        horizontal = 8.dp,
-                        vertical = 4.dp
-                    ),
+                    .background(ReturnPurpleBg)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
                 ReturnGlyph(
                     type = ReturnGlyphType.BOX,
-                    tint = ReturnMuted,
-                    modifier = Modifier.size(12.dp),
+                    tint = ReturnPurple,
+                    modifier = Modifier.size(13.dp),
                     strokeWidth = 1.5.dp
                 )
 
                 Spacer(Modifier.width(5.dp))
 
                 Text(
-                    text = item.boxId,
+                    text = item.boxId.ifBlank { "-" },
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = ReturnMuted
+                    color = ReturnPurple
                 )
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
-        // CONDITION ACTION BUTTONS
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
             ConditionActionButton(
@@ -867,7 +890,6 @@ private fun ReturnItemCard(
             )
         }
 
-        // DAMAGE NOTE
         if (item.condition == ReturnCondition.DAMAGED) {
 
             Spacer(Modifier.height(10.dp))
@@ -932,8 +954,8 @@ private fun ReturnStatusPill(
             .clip(CircleShape)
             .background(backgroundColor)
             .padding(
-                horizontal = 9.dp,
-                vertical = 6.dp
+                horizontal = 8.dp,
+                vertical = 5.dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -973,12 +995,12 @@ private fun ConditionActionButton(
     onClick: () -> Unit
 ) {
 
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
 
     val backgroundColor = if (selected) {
         activeColor
     } else {
-        ReturnSurface
+        Color.White
     }
 
     val contentColor = if (selected) {
@@ -989,11 +1011,11 @@ private fun ConditionActionButton(
 
     Box(
         modifier = modifier
-            .height(44.dp)
+            .height(40.dp)
             .clip(shape)
             .background(backgroundColor)
             .border(
-                width = 1.dp,
+                width = if (selected) 0.dp else 1.dp,
                 color = if (selected) {
                     activeColor
                 } else {
@@ -1024,8 +1046,8 @@ private fun ConditionActionButton(
 
             Text(
                 text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
                 color = if (selected) {
                     Color.White
                 } else {
@@ -1048,7 +1070,7 @@ private fun ReturnDamageNote(
     onAddPhoto: () -> Unit
 ) {
 
-    val shape = RoundedCornerShape(15.dp)
+    val shape = RoundedCornerShape(11.dp)
 
     Row(
         modifier = Modifier
@@ -1073,7 +1095,8 @@ private fun ReturnDamageNote(
 
             Text(
                 text = "CATATAN",
-                fontSize = 9.sp,
+                fontSize = 10.sp,
+                lineHeight = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = ReturnDangerDark
             )
@@ -1083,18 +1106,20 @@ private fun ReturnDamageNote(
             Text(
                 text = note,
                 fontSize = 11.sp,
+                lineHeight = 15.sp,
                 color = ReturnMuted,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
 
-        // CAMERA BUTTON
+        Spacer(Modifier.width(8.dp))
+
         Box(
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(ReturnSurface)
+                .background(Color.White)
                 .border(
                     1.dp,
                     ReturnDangerBorder,
@@ -1125,15 +1150,14 @@ private fun ReturnDamageNote(
 @Composable
 private fun ReturnFooter(
     remainingCount: Int,
+    enabled: Boolean,
     onFinish: () -> Unit
 ) {
-
-    val enabled = remainingCount == 0
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(ReturnSurface)
+            .background(ReturnFooterBg)
             .drawBehind {
 
                 drawLine(
@@ -1143,13 +1167,13 @@ private fun ReturnFooter(
                     strokeWidth = 1.dp.toPx()
                 )
             }
+            .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(
                 horizontal = 16.dp,
-                vertical = 10.dp
+                vertical = 12.dp
             )
     ) {
 
-        // REMAINING INFORMATION
         Text(
             text = if (remainingCount > 0) {
                 "Periksa $remainingCount barang lagi untuk menyelesaikan"
@@ -1157,24 +1181,24 @@ private fun ReturnFooter(
                 "Semua barang sudah diperiksa"
             },
             modifier = Modifier.fillMaxWidth(),
-            fontSize = 12.sp,
+            fontSize = 11.sp,
+            lineHeight = 17.sp,
             color = ReturnSecondary,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(9.dp))
 
-        // FINISH BUTTON
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(15.dp))
+                .height(44.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(
                     if (enabled) {
-                        Color(0xFF4A3328)
+                        ReturnBrown
                     } else {
                         ReturnDisabled
                     }
@@ -1195,11 +1219,11 @@ private fun ReturnFooter(
                 ReturnGlyph(
                     type = ReturnGlyphType.CHECK,
                     tint = Color.White,
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(16.dp),
                     strokeWidth = 2.dp
                 )
 
-                Spacer(Modifier.width(9.dp))
+                Spacer(Modifier.width(8.dp))
 
                 Text(
                     text = "Selesaikan pengembalian",
@@ -1215,7 +1239,6 @@ private fun ReturnFooter(
 
 // ============================================================
 // CUSTOM VECTOR ICONS
-// Tidak membutuhkan drawable XML atau asset tambahan.
 // ============================================================
 
 private enum class ReturnGlyphType {
@@ -1235,7 +1258,7 @@ private fun ReturnGlyph(
     type: ReturnGlyphType,
     tint: Color,
     modifier: Modifier = Modifier.size(18.dp),
-    strokeWidth: androidx.compose.ui.unit.Dp = 1.8.dp
+    strokeWidth: Dp = 1.8.dp
 ) {
 
     Canvas(modifier = modifier) {
@@ -1255,35 +1278,33 @@ private fun ReturnGlyph(
 
         when (type) {
 
-            // BACK ARROW
             ReturnGlyphType.BACK -> {
 
                 drawLine(
                     tint,
-                    point(0.78f, 0.5f),
-                    point(0.22f, 0.5f),
+                    point(0.85f, 0.5f),
+                    point(0.15f, 0.5f),
                     sw,
                     StrokeCap.Round
                 )
 
                 drawLine(
                     tint,
-                    point(0.22f, 0.5f),
-                    point(0.52f, 0.2f),
+                    point(0.15f, 0.5f),
+                    point(0.48f, 0.17f),
                     sw,
                     StrokeCap.Round
                 )
 
                 drawLine(
                     tint,
-                    point(0.22f, 0.5f),
-                    point(0.52f, 0.8f),
+                    point(0.15f, 0.5f),
+                    point(0.48f, 0.83f),
                     sw,
                     StrokeCap.Round
                 )
             }
 
-            // CHECK
             ReturnGlyphType.CHECK -> {
 
                 val path = Path().apply {
@@ -1299,7 +1320,6 @@ private fun ReturnGlyph(
                 )
             }
 
-            // WARNING TRIANGLE
             ReturnGlyphType.WARNING -> {
 
                 val path = Path().apply {
@@ -1330,7 +1350,6 @@ private fun ReturnGlyph(
                 )
             }
 
-            // CLOCK
             ReturnGlyphType.CLOCK -> {
 
                 drawCircle(
@@ -1357,7 +1376,6 @@ private fun ReturnGlyph(
                 )
             }
 
-            // BOX
             ReturnGlyphType.BOX -> {
 
                 val path = Path().apply {
@@ -1398,7 +1416,6 @@ private fun ReturnGlyph(
                 )
             }
 
-            // SHIRT
             ReturnGlyphType.SHIRT -> {
 
                 val path = Path().apply {
@@ -1438,7 +1455,6 @@ private fun ReturnGlyph(
                 )
             }
 
-            // CROWN
             ReturnGlyphType.CROWN -> {
 
                 val path = Path().apply {
@@ -1469,7 +1485,6 @@ private fun ReturnGlyph(
                 )
             }
 
-            // MISSING / CLOSE
             ReturnGlyphType.MISSING -> {
 
                 drawCircle(
@@ -1496,7 +1511,6 @@ private fun ReturnGlyph(
                 )
             }
 
-            // CAMERA
             ReturnGlyphType.CAMERA -> {
 
                 drawRoundRect(
@@ -1555,7 +1569,7 @@ private fun ReturnManagementEmployeeScreenPreview() {
             onPrimary = Color.White,
             background = ReturnBackground,
             onBackground = ReturnBrown,
-            surface = ReturnSurface,
+            surface = ReturnCard,
             onSurface = ReturnBrown
         )
     ) {

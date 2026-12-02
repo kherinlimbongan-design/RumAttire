@@ -24,15 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.tooling.preview.Preview
 
 // ============================================================
 // COLOR PALETTE
@@ -87,57 +84,60 @@ data class ChecklistProduct(
     val note: String? = null
 )
 
+internal fun defaultChecklistProducts(): List<ChecklistProduct> = listOf(
+    ChecklistProduct(
+        id = "1",
+        name = "Gaun Pengantin Lace Ivory",
+        sku = "GN-014",
+        size = "Ukuran M",
+        boxId = "BX-004",
+        answer = ProductAnswer.AVAILABLE
+    ),
+    ChecklistProduct(
+        id = "2",
+        name = "Sepatu Pump Champagne",
+        sku = "SH-021",
+        size = "Ukuran 38",
+        boxId = "BX-009",
+        answer = ProductAnswer.UNAVAILABLE,
+        note = "Tidak ada di BX-009, mungkin masih di laundry."
+    ),
+    ChecklistProduct(
+        id = "3",
+        name = "Veil Tulle Panjang",
+        sku = "VL-003",
+        size = "Ukuran All size",
+        boxId = "BX-012",
+        answer = ProductAnswer.UNANSWERED
+    ),
+    ChecklistProduct(
+        id = "4",
+        name = "Mahkota Kristal",
+        sku = "AC-008",
+        size = "Ukuran All size",
+        boxId = "BX-012",
+        answer = ProductAnswer.UNANSWERED
+    )
+)
+
 // ============================================================
 // MAIN SCREEN
 // ============================================================
 
 @Composable
 fun ChecklistPersiapanScreen(
+    orderId: String = "#WA-26041",
+    customerName: String = "Nadia & Rizky",
+    orderType: String = "Sewa",
+    pickupDate: String = "Ambil 4 Nov, 16.00",
+    initialProducts: List<ChecklistProduct> = defaultChecklistProducts(),
+    onItemChecked: (ChecklistProduct) -> Unit = {},
     onBackClick: () -> Unit = {},
     onSendToOwner: (List<ChecklistProduct>) -> Unit = {}
 ) {
 
-    var productList by remember {
-        mutableStateOf(
-            listOf(
-                ChecklistProduct(
-                    id = "1",
-                    name = "Gaun Pengantin Lace Ivory",
-                    sku = "GN-014",
-                    size = "Ukuran M",
-                    boxId = "BX-004",
-                    answer = ProductAnswer.AVAILABLE
-                ),
-
-                ChecklistProduct(
-                    id = "2",
-                    name = "Sepatu Pump Champagne",
-                    sku = "SH-021",
-                    size = "Ukuran 38",
-                    boxId = "BX-009",
-                    answer = ProductAnswer.UNAVAILABLE,
-                    note = "Tidak ada di BX-009, mungkin masih di laundry."
-                ),
-
-                ChecklistProduct(
-                    id = "3",
-                    name = "Veil Tulle Panjang",
-                    sku = "VL-003",
-                    size = "Ukuran All size",
-                    boxId = "BX-012",
-                    answer = ProductAnswer.UNANSWERED
-                ),
-
-                ChecklistProduct(
-                    id = "4",
-                    name = "Mahkota Kristal",
-                    sku = "AC-008",
-                    size = "Ukuran All size",
-                    boxId = "BX-012",
-                    answer = ProductAnswer.UNANSWERED
-                )
-            )
-        )
+    var productList by remember(initialProducts) {
+        mutableStateOf(initialProducts)
     }
 
     val totalProducts = productList.size
@@ -154,7 +154,7 @@ fun ChecklistPersiapanScreen(
         0f
     }
 
-    val allAnswered = remainingProducts == 0
+    val allAnswered = totalProducts > 0 && remainingProducts == 0
 
     Column(
         modifier = Modifier
@@ -172,16 +172,16 @@ fun ChecklistPersiapanScreen(
         ) {
 
             ChecklistHeader(
-                orderId = "#WA-26041",
+                orderId = orderId,
                 onBackClick = onBackClick
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
             OrderSummaryCard(
-                customerName = "Nadia & Rizky",
-                orderType = "Sewa",
-                pickupDate = "Ambil 4 Nov, 16.00",
+                customerName = customerName,
+                orderType = orderType,
+                pickupDate = pickupDate,
                 answered = answeredProducts,
                 total = totalProducts,
                 progress = progress
@@ -236,19 +236,22 @@ fun ChecklistPersiapanScreen(
 
                 ChecklistItemCard(
                     product = product,
-                    highlighted = product.id == "3",
+                    highlighted = product.answer == ProductAnswer.UNANSWERED,
                     onAnswer = { selectedAnswer ->
+                        val updatedItem = product.copy(
+                            answer = selectedAnswer,
+                            note = if (selectedAnswer == ProductAnswer.UNAVAILABLE) {
+                                product.note ?: "Barang tidak ditemukan di box ${product.boxId}."
+                            } else {
+                                null
+                            }
+                        )
 
                         productList = productList.map { item ->
-
-                            if (item.id == product.id) {
-                                item.copy(
-                                    answer = selectedAnswer
-                                )
-                            } else {
-                                item
-                            }
+                            if (item.id == product.id) updatedItem else item
                         }
+
+                        onItemChecked(updatedItem)
                     }
                 )
             }
@@ -383,8 +386,6 @@ private fun OrderSummaryCard(
             )
     ) {
 
-        // Decorative circular lines
-
         Canvas(
             modifier = Modifier.matchParentSize()
         ) {
@@ -449,8 +450,6 @@ private fun OrderSummaryCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Progress background
-
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -512,8 +511,6 @@ private fun ChecklistItemCard(
             )
     ) {
 
-        // PRODUCT INFORMATION
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -553,8 +550,6 @@ private fun ChecklistItemCard(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // DIVIDER
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -563,8 +558,6 @@ private fun ChecklistItemCard(
         )
 
         Spacer(modifier = Modifier.height(6.dp))
-
-        // ORIGINAL BOX INFORMATION
 
         Row(
             modifier = Modifier
@@ -583,13 +576,11 @@ private fun ChecklistItemCard(
             Spacer(modifier = Modifier.width(14.dp))
 
             BoxLocationBadge(
-                boxId = product.boxId
+                boxId = product.boxId.ifBlank { "-" }
             )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
-
-        // AVAILABLE / UNAVAILABLE BUTTONS
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -620,8 +611,6 @@ private fun ChecklistItemCard(
                 }
             )
         }
-
-        // OPTIONAL NOTE
 
         if (
             product.answer == ProductAnswer.UNAVAILABLE &&
@@ -975,7 +964,6 @@ private fun ChecklistFooter(
 
 // ============================================================
 // SYSTEM BAR CONFIGURATION
-// CALL THIS FROM YOUR ACTIVITY ON CREATE
 // ============================================================
 
 fun Activity.configureChecklistSystemBars() {
